@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16345c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agenten">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  [hidden] { display: none !important; }
+</style><title>Meine Agenten</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: schmale App-Spalte fürs Handy. Navy-Kopf, helle Bereichskarten zum Aufklappen, feste Leiste für Freigaben. Farben und Schrift wie ki.temporis-b.de. */
+  :root {
+    --navy-deep: #0f2742;
+    --navy: #16345c;
+    --blue: #1f6fb2;
+    --blue-deep: #175a92;
+    --sky: #29abe2;
+    --sky-50: #eaf4fb;
+    --ink: #22303f;
+    --muted: #5b6b7b;
+    --line: #e2e8f0;
+    --mist: #f4f7fb;
+    --paper: #ffffff;
+    --on-navy: #c3d3e6;
+    --ok: #1d7a4d;
+    --ok-50: #e3f4ea;
+    --warn: #8a5300;
+    --warn-50: #fff1d6;
+    --font: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--mist);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.45;
+    padding-block: 12px 28px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .app { max-width: 560px; margin: 0 auto; display: grid; gap: 12px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+  .head {
+    background: linear-gradient(120deg, var(--navy-deep) 0%, var(--navy) 50%, var(--blue) 100%);
+    border-radius: 16px; padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .head h1 { margin: 0; font-size: 1.25rem; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+  .head p { margin: 0; font-size: 0.8rem; color: #eef4fa; }
+  .logo { background: var(--paper); border-radius: 10px; padding: 3px 8px; flex: none; display: grid; }
+  .logo img { height: 34px; width: auto; max-width: 100%; display: block; }
+
+  .bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+  .pill {
+    flex: none; min-height: 44px; padding: 0 14px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+    font-weight: 600; font-size: 0.88rem; color: var(--blue);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .pill .count { background: var(--warn-50); color: var(--warn); border-radius: 999px; padding: 0 8px; font-size: 0.78rem; }
+  .pill svg { width: 18px; height: 18px; }
+
+  .note { min-height: 1.4em; margin: 0; color: var(--blue-deep); font-weight: 600; font-size: 0.86rem; }
+
+  .area { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .area-head {
+    width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+    padding: 10px 12px; border: 0; background: var(--sky-50); text-align: left; min-height: 56px;
+  }
+  .ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; background: var(--c, var(--blue)); }
+  .ico svg { width: 20px; height: 20px; }
+  .area-title { display: block; font-weight: 700; font-size: 1.05rem; color: var(--navy); }
+  .area-sub { display: block; font-size: 0.8rem; color: var(--muted); }
+  .chev { width: 20px; height: 20px; color: var(--navy); transition: transform .2s; }
+  .area-head[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  .rows { padding: 10px; display: grid; gap: 8px; }
+  .row {
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 10px 10px 12px;
+    display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap;
+  }
+  .row-text { min-width: 0; flex: 1 1 160px; }
+  .row-name { font-weight: 600; color: var(--navy); }
+  .row-desc { font-size: 0.8rem; color: var(--muted); }
+  .acts { display: flex; gap: 8px; flex: none; }
+  .btn {
+    min-height: 40px; padding: 0 14px; border-radius: 10px; font-weight: 600; font-size: 0.86rem;
+    border: 1px solid var(--blue); background: var(--paper); color: var(--blue);
+  }
+  .btn.primary { background: var(--blue); color: #fff; }
+  .btn.primary:hover { background: var(--blue-deep); }
+  .empty { margin: 0; padding: 4px 4px 6px; font-size: 0.85rem; color: var(--muted); }
+
+  .add {
+    display: flex; align-items: center; gap: 12px; text-align: left; min-height: 60px;
+    background: transparent; border: 1.5px dashed #9db7db; border-radius: 14px; padding: 10px 12px;
+  }
+  .add .plus { width: 36px; height: 36px; border-radius: 50%; background: #dbe6f2; color: var(--blue); display: grid; place-items: center; font-size: 1.4rem; line-height: 1; }
+  .claim { margin: 8px 0 0; color: var(--blue-deep); font-style: italic; font-size: 0.95rem; }
+  .demo { margin: 0; font-size: 0.75rem; color: var(--muted); }
+
+  .sheet { position: fixed; inset: 0; background: rgb(15 39 66 / .45); display: grid; align-items: end; z-index: 20; }
+  .sheet-box {
+    background: var(--paper); border-radius: 18px 18px 0 0; max-width: 560px; width: 100%; margin: 0 auto;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); max-height: 80%; overflow-y: auto;
+  }
+  .sheet-box h2 { margin: 0 0 4px; font-size: 1.1rem; color: var(--navy); }
+  .sheet-box .sub { margin: 0 0 12px; font-size: 0.82rem; color: var(--muted); }
+  .draft { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .draft h3 { margin: 0 0 2px; font-size: 0.95rem; color: var(--navy); }
+  .draft p { margin: 0 0 10px; font-size: 0.86rem; }
+  .draft .state { font-weight: 600; font-size: 0.85rem; }
+  .draft .state.ok { color: var(--ok); }
+  .draft .state.no { color: var(--muted); }
+  .sheet-close { margin-top: 4px; width: 100%; }
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 0.88rem; z-index: 30;
+    max-width: min(92vw, 520px); text-align: center;
+  }
+  @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header class="head">
+    <div>
+      <h1>Meine Agenten</h1>
+      <p>Ein Klick – und dein Agent ist für dich da.</p>
+    </div>
+    <div class="logo"><img src="assets/Temporis-KI-Logo.png" alt="temporis B – KI made easy"></div>
+  </header>
+
+  <nav class="bar" aria-label="Schnellzugriff">
+    <button class="pill" type="button" data-sheet="freigaben">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>
+      Freigaben <span class="count" id="count">2</span>
+    </button>
+    <button class="pill" type="button" data-sheet="auswertung">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+      Auswertung
+    </button>
+    <button class="pill" type="button" data-sheet="einstellungen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>
+      Einstellungen
+    </button>
+  </nav>
+
+  <p class="note" id="note" role="status" aria-live="polite"></p>
+
+  <main id="areas" class="app" style="gap:10px"></main>
+
+  <button class="add" type="button" id="add">
+    <span class="plus" aria-hidden="true">+</span>
+    <span><strong style="color:var(--navy)">Neuen Agenten hinzufügen</strong><br><span class="row-desc">Erweitere deinen Arbeitsbereich.</span></span>
+  </button>
+
+  <p class="claim">Leidenschaft kennt keine Uhrzeit.</p>
+  <p class="demo">Prototyp mit Beispieldaten für einen Handwerksbetrieb. Die Knöpfe starten noch keinen echten Ablauf.</p>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <h2 id="sheet-title"></h2>
+    <p class="sub" id="sheet-sub"></p>
+    <div id="sheet-body"></div>
+    <button class="btn sheet-close" type="button" id="sheet-close">Schließen</button>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+  var ICONS = {
+    home: '<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/>',
+    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
+    check: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>'
+  };
+
+  // Beispiel: Handwerksbetrieb. Gleiche fünf Bereiche bei jeder Branche, nur die Unterkacheln ändern sich.
+  var AREAS = [
+    { name: 'Übersicht', sub: 'Dein Tag auf einen Blick', icon: 'home', c: '#1f6fb2', open: true, items: [
+      { name: 'Tagesübersicht', desc: 'Neue Anfragen, Termine und Offenes', view: 'Heute: 3 neue Anfragen, 2 Termine, 1 Angebot ohne Antwort seit 3 Tagen.' } ] },
+    { name: 'Büro & Empfang', sub: 'Telefon, Nachrichten, Rückrufe', icon: 'phone', c: '#29abe2', items: [
+      { name: 'Telefonzentrale', desc: 'Anrufe annehmen und notieren' },
+      { name: 'Rückrufe', desc: 'Wer muss zurückgerufen werden?', view: 'Zurückrufen: Fam. Berger (Heizung), Herr Wolf (Dachrinne).' },
+      { name: 'Nachrichten', desc: 'WhatsApp und SMS sortieren' } ] },
+    { name: 'Kommunikation', sub: 'E-Mails und Antworten', icon: 'mail', c: '#16345c', items: [
+      { name: 'E-Mail aufräumen', desc: 'Postfach sortieren' },
+      { name: 'Antworten vorbereiten', desc: 'Entwürfe zur Freigabe erstellen' } ] },
+    { name: 'Vertrieb', sub: 'Anfrage, Angebot, Nachfassen', icon: 'target', c: '#1f6fb2', items: [
+      { name: 'Anfragen', desc: 'Reparatur- und Auftragsanfragen prüfen', view: '3 neue Anfragen sortiert: 1 dringend (Wasserschaden), 2 Preisfragen.' },
+      { name: 'Angebote', desc: 'Angebot erstellen und freigeben' },
+      { name: 'Nachfassen', desc: 'Offene Angebote erinnern' },
+      { name: 'Interessenten', desc: 'Wer hat sich gemeldet?' } ] },
+    { name: 'Organisation', sub: 'Aufgaben, Termine, Erinnerungen', icon: 'check', c: '#29abe2', items: [
+      { name: 'Aufgaben', desc: 'Was ist heute zu tun?' },
+      { name: 'Termine', desc: 'Terminvorschläge und Kalender' },
+      { name: 'Erinnerungen', desc: 'Fristen und Wartungen' } ] },
+    { name: 'Erweiterungen', sub: 'Zusätzliche Module', icon: 'plus', c: '#16345c', items: [
+      { name: 'Marketing', desc: 'Beiträge für Instagram und Facebook' } ] }
+  ];
+
+  var DRAFTS = [
+    { id: 'd1', t: 'Antwort an Fam. Berger', p: 'Guten Tag Frau Berger, wir können die Heizungswartung am Dienstag um 9 Uhr einplanen. Passt Ihnen das?' },
+    { id: 'd2', t: 'Angebot Badsanierung Wolf', p: 'Entwurf mit 6 Positionen, Summe liegt im Preisrahmen aus der Wissensbasis.' }
+  ];
+
+  var areasEl = document.getElementById('areas');
+  var noteEl = document.getElementById('note');
+  var toastEl = document.getElementById('toast');
+  var sheet = document.getElementById('sheet');
+  var toastTimer;
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function toast(text) {
+    toastEl.textContent = text; toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 2800);
+  }
+
+  function openSheet(title, sub, html) {
+    document.getElementById('sheet-title').textContent = title;
+    document.getElementById('sheet-sub').textContent = sub || '';
+    document.getElementById('sheet-body').innerHTML = html;
+    sheet.hidden = false;
+    document.getElementById('sheet-close').focus();
+  }
+  function closeSheet() { sheet.hidden = true; }
+
+  function render() {
+    areasEl.innerHTML = '';
+    AREAS.forEach(function (a, i) {
+      var sec = document.createElement('section');
+      sec.className = 'area';
+      sec.style.setProperty('--c', a.c);
+      var rows = a.items.length ? a.items.map(function (it, j) {
+        return '<div class="row"><div class="row-text"><div class="row-name">' + esc(it.name) + '</div><div class="row-desc">' + esc(it.desc) + '</div></div>' +
+          '<div class="acts">' + (it.view ? '<button class="btn" type="button" data-view="' + i + ':' + j + '">Ansehen</button>' : '') +
+          '<button class="btn primary" type="button" data-start="' + i + ':' + j + '">Starten</button></div></div>';
+      }).join('') : '<p class="empty">Noch keine Unterkachel in diesem Bereich.</p>';
+      sec.innerHTML =
+        '<button class="area-head" type="button" aria-expanded="' + (a.open ? 'true' : 'false') + '" aria-controls="rows' + i + '">' +
+          '<span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[a.icon] + '</svg></span>' +
+          '<span><span class="area-title">' + esc(a.name) + '</span><span class="area-sub">' + esc(a.sub) + '</span></span>' +
+          '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>' +
+        '</button><div class="rows" id="rows' + i + '"' + (a.open ? '' : ' hidden') + '>' + rows + '</div>';
+      areasEl.appendChild(sec);
+    });
+  }
+
+  areasEl.addEventListener('click', function (e) {
+    var head = e.target.closest('.area-head');
+    if (head) {
+      var open = head.getAttribute('aria-expanded') === 'true';
+      head.setAttribute('aria-expanded', open ? 'false' : 'true');
+      document.getElementById(head.getAttribute('aria-controls')).hidden = open;
+      return;
+    }
+    var st = e.target.closest('[data-start]');
+    if (st) {
+      var p = st.getAttribute('data-start').split(':');
+      var it = AREAS[p[0]].items[p[1]];
+      noteEl.textContent = it.name + ': Beispiel, hier startet später der Ablauf in n8n.';
+      toast(it.name + ' gestartet (Beispiel)');
+      return;
+    }
+    var vw = e.target.closest('[data-view]');
+    if (vw) {
+      var q = vw.getAttribute('data-view').split(':');
+      var item = AREAS[q[0]].items[q[1]];
+      openSheet(item.name, 'Letztes Ergebnis (Beispiel)', '<p>' + esc(item.view) + '</p>');
+    }
+  });
+
+  document.querySelectorAll('[data-sheet]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-sheet');
+      if (k === 'freigaben') { showDrafts(); }
+      else if (k === 'auswertung') { openSheet('Auswertung', 'Kommt bald', '<p>Hier siehst du später, wie viele Stunden die Abläufe gespart haben und was zuletzt gelaufen ist.</p>'); }
+      else { openSheet('Einstellungen', 'Kommt bald', '<p>Hier stellst du später Wissensbasis, Ton und Leitplanken des Betriebs ein.</p>'); }
+    });
+  });
+
+  var decided = {};
+  function showDrafts() {
+    var html = DRAFTS.map(function (d) {
+      var s = decided[d.id];
+      return '<div class="draft"><h3>' + esc(d.t) + '</h3><p>' + esc(d.p) + '</p>' +
+        (s ? '<span class="state ' + (s === 'ok' ? 'ok' : 'no') + '">' + (s === 'ok' ? 'Freigegeben' : 'Abgelehnt') + '</span>'
+           : '<div class="acts"><button class="btn primary" type="button" data-d="' + d.id + ':ok">Freigeben</button><button class="btn" type="button" data-d="' + d.id + ':no">Ablehnen</button></div>') + '</div>';
+    }).join('');
+    openSheet('Freigaben', 'Nichts geht ohne dein OK nach außen. Beispiel-Entwürfe.', html);
+  }
+  document.getElementById('sheet-body').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-d]');
+    if (!b) return;
+    var p = b.getAttribute('data-d').split(':');
+    decided[p[0]] = p[1];
+    var open = DRAFTS.filter(function (d) { return !decided[d.id]; }).length;
+    var c = document.getElementById('count');
+    c.textContent = open; c.parentNode.querySelector('.count').hidden = open === 0;
+    showDrafts();
+  });
+
+  document.getElementById('sheet-close').addEventListener('click', closeSheet);
+  sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+  document.getElementById('add').addEventListener('click', function () {
+    toast('Sag Claude, welcher Agent dazukommen soll.');
+  });
+
+  render();
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+</script>
+</body>
+</html>
