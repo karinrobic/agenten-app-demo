@@ -216,7 +216,7 @@
   <main id="areas" class="app" style="gap:10px"></main>
 
   <p class="claim">Leidenschaft kennt keine Uhrzeit.</p>
-  <p class="demo">Version 2 zum Vergleich. Alle Daten sind erfunden, es wird nichts versendet.</p>
+  <p class="demo">Version 2 zum Vergleich. Alle Daten sind erfunden. Versendet wird nur der Baustellenbericht, wenn Sie auf „Senden“ tippen.</p>
 </div>
 
 <div class="sheet" id="sheet" hidden>
@@ -381,7 +381,7 @@
       }).join('') || leer('Keine kommenden Termine.')) + '<form class="draft" data-form="termin"><h3>Termin eintragen</h3>' + feld('Kunde', 'kunde') + feld('Worum geht es?', 'was') + feld('Datum', 'am', 'type="date"') + feld('Uhrzeit', 'uhr', 'type="time"') + '<button class="btn primary" type="submit">Eintragen</button></form>';
     } },
     bericht: { titel: 'Baustellenbericht', sub: 'Aufnehmen, diktieren oder tippen.', html: function () {
-      return '<div id="rec-platz"></div><h3 class="zw">Oder diktieren und tippen</h3><form data-form="bericht">' + feld('Baustelle', 'baustelle') + '<label class="feld">Was wurde gemacht?<textarea name="text" required maxlength="2000" placeholder="Heizkörper getauscht, 3 Stunden, Ventil fehlt noch"></textarea></label><div id="dik-platz"></div><button class="btn primary" type="submit">Bericht entwerfen</button></form>';
+      return '<div id="rec-platz"></div><h3 class="zw">Oder diktieren und tippen</h3><form data-form="bericht">' + feld('Baustelle', 'baustelle') + '<label class="feld">Was wurde gemacht?<textarea name="text" required maxlength="2000" placeholder="Heizkörper getauscht, 3 Stunden, Ventil fehlt noch"></textarea></label><div id="dik-platz"></div><div class="acts"><button class="btn" type="submit">Nur Beispiel-Entwurf</button></div><div id="send-platz"></div></form>';
     } },
     aufgaben: { titel: 'Notizen und Aufgaben', sub: 'Zum Diktieren ins Feld tippen, dann das Mikrofon auf der Handytastatur.', html: function () {
       return '<form data-form="aufgabe"><label class="feld">Neue Notiz<textarea name="text" required maxlength="1000" placeholder="Herrn Wolf wegen Gerüst anrufen"></textarea></label><button class="btn primary" type="submit">Als Aufgabe speichern</button></form><h3 class="zw" style="margin-top:14px">Offen</h3>' +
@@ -396,7 +396,7 @@
       return stoppBanner() + (daten.entwuerfe.slice().reverse().map(entwurfHtml).join('') || leer('Keine Entwürfe.'));
     } },
     schutz: { titel: 'Datenschutz und Not-Aus', sub: 'Klar und ohne Kleingedrucktes.', html: function () {
-      return stoppBanner() + '<h3 class="zw">In dieser Vorschau</h3><ul class="liste"><li>Alle Namen und Nummern sind erfunden.</li><li>Ihre Eingaben bleiben in diesem Browser. Ausnahme ist die Spracherkennung beim Diktieren, siehe unten.</li><li>Die Texte kommen aus festen Vorlagen, hier arbeitet noch keine KI.</li><li>Eine Sprachaufnahme bleibt nur im Arbeitsspeicher dieses Geräts, bis Sie die Seite schließen oder die Aufnahme speichern. Sie wird nicht versendet.</li><li>„Diktieren“ in der App nutzt die Spracherkennung Ihres Browsers. Dabei kann die Stimme an dessen Anbieter gehen, zum Beispiel Google oder Apple. Bitte nur erfundene Angaben sprechen.</li><li>Beim Diktieren mit der Tastatur verarbeitet die Tastatur Ihres Handys die Sprache. Es gelten deren Einstellungen.</li></ul>' +
+      return stoppBanner() + '<h3 class="zw">In dieser Vorschau</h3><ul class="liste"><li>Alle Namen und Nummern sind erfunden.</li><li>Ihre Eingaben bleiben in diesem Browser. Ausnahmen sind die Spracherkennung beim Diktieren und „Senden“ im Baustellenbericht, siehe unten.</li><li>„Senden“ schickt Baustelle und Text an den eigenen n8n-Server. Dort schreibt eine KI (Anthropic) den Entwurf, die Freigaben laufen über Telegram. Nur erfundene Angaben senden.</li><li>Die Texte kommen aus festen Vorlagen, hier arbeitet noch keine KI.</li><li>Eine Sprachaufnahme bleibt nur im Arbeitsspeicher dieses Geräts, bis Sie die Seite schließen oder die Aufnahme speichern. Sie wird nicht versendet.</li><li>„Diktieren“ in der App nutzt die Spracherkennung Ihres Browsers. Dabei kann die Stimme an dessen Anbieter gehen, zum Beispiel Google oder Apple. Bitte nur erfundene Angaben sprechen.</li><li>Beim Diktieren mit der Tastatur verarbeitet die Tastatur Ihres Handys die Sprache. Es gelten deren Einstellungen.</li></ul>' +
         '<h3 class="zw">Im echten Betrieb</h3><ul class="liste"><li>Die KI schlägt vor, ein Mensch gibt frei.</li><li>Speicherort, KI-Anbieter und Vertrag zur Auftragsverarbeitung werden je Betrieb festgelegt und hier eingetragen.</li></ul><div class="acts">' + knopf(daten.stopp ? 'Not-Aus aufheben' : 'Not-Aus (Beispiel)', 'stopp', '', true) + '</div>';
     } },
     einstellungen: { titel: 'Einstellungen', sub: 'Wählen Sie aus, welche Kacheln sichtbar sind.', html: function () {
@@ -416,7 +416,7 @@
     } };
   });
 
-  function zeichneAnsicht() { var a = ANSICHTEN[ansicht]; $('sheet-title').textContent = a.titel; $('sheet-sub').textContent = a.sub; bodyEl.innerHTML = a.html(); dikAbbrechen(); if (ansicht === 'bericht') { $('rec-platz').appendChild(recBox); $('dik-platz').appendChild(dikBox); } else recAbbrechen(); }
+  function zeichneAnsicht() { var a = ANSICHTEN[ansicht]; $('sheet-title').textContent = a.titel; $('sheet-sub').textContent = a.sub; bodyEl.innerHTML = a.html(); dikAbbrechen(); if (ansicht === 'bericht') { $('rec-platz').appendChild(recBox); $('dik-platz').appendChild(dikBox); $('send-platz').appendChild(sendBox); } else recAbbrechen(); }
   function oeffne(name) {
     if (sheet.hidden) ausloeser = document.activeElement;
     ansicht = name; zeichneAnsicht(); sheet.hidden = false;
@@ -633,6 +633,43 @@
     dik.onend = function () { dikEnde(fehler || 'Beendet. Bitte den Text prüfen. Zum Weitersprechen noch einmal auf „Diktieren“.'); };
     try { dik.start(); } catch (x) { dikEnde('Das Diktieren hat nicht geklappt.'); return; }
     dikKnopf.textContent = 'Diktieren beenden'; dikKnopf.setAttribute('aria-pressed', 'true'); dikInfo.textContent = 'Ich höre zu …';
+  });
+
+  // Senden: Baustelle und Text an den passwortgeschützten Empfang in n8n. Das Passwort bleibt auf diesem Gerät.
+  var SEND_URL = 'https://n8n.temporis-b.de/webhook/bericht-senden', SEND_MERK = 'temporis-bericht-passwort';
+  var sendBox = document.createElement('div');
+  sendBox.className = 'draft'; sendBox.style.marginTop = '10px';
+  sendBox.innerHTML = '<h3>An das Büro senden</h3><label class="feld">Passwort (wird auf diesem Gerät gemerkt)<input type="password" id="send-pw" form="kein-formular" enterkeyhint="send" autocomplete="off" autocapitalize="off" maxlength="100"></label>' +
+    '<button class="btn primary" type="button" id="send-knopf">Senden</button><p id="send-info" role="status" style="margin:8px 0 0"></p>';
+  var sendKnopf = sendBox.querySelector('#send-knopf'), sendPw = sendBox.querySelector('#send-pw'), sendInfo = sendBox.querySelector('#send-info');
+  try { sendPw.value = localStorage.getItem(SEND_MERK) || ''; } catch (x) {}
+  function sendMelde(text) { sendInfo.textContent = text; }
+  sendPw.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sendKnopf.click(); } });
+  sendKnopf.addEventListener('click', function () {
+    var form = sendBox.closest('form'), bau = form.elements.baustelle, feldText = form.elements.text;
+    dikAbbrechen();
+    var passwort = sendPw.value.trim(), text = feldText.value.trim();
+    if (daten.stopp) { sendMelde('Not-Aus ist aktiv. Es wird nichts gesendet.'); return; }
+    if (!bau.value.trim()) { sendMelde('Bitte die Baustelle eintragen.'); return; }
+    if (text.length < 15) { sendMelde('Bitte etwas ausführlicher beschreiben, was gemacht wurde.'); return; }
+    if (!passwort) { sendMelde('Bitte das Passwort eintragen.'); return; }
+    var abbruch = new AbortController(), frist = setTimeout(function () { abbruch.abort(); }, 15000);
+    sendKnopf.disabled = true; sendMelde('Wird gesendet …');
+    fetch(SEND_URL, { method: 'POST', signal: abbruch.signal, headers: { 'Content-Type': 'application/json', 'X-App-Passwort': passwort },
+      body: JSON.stringify({ baustelle: bau.value.trim(), text: text }) })
+      .then(function (a) {
+        if (a.status === 401 || a.status === 403) { sendMelde('Das Passwort stimmt nicht.'); return; }
+        if (a.status === 404) { sendMelde('Der Empfang ist ausgeschaltet.'); return; }
+        if (!a.ok) { sendMelde('n8n meldet einen Fehler (' + a.status + ').'); return; }
+        return a.json().then(function (j) {
+          if (!j.ok) { sendMelde('Nicht angenommen: ' + (j.grund || 'unbekannt') + '.'); return; }
+          try { localStorage.setItem(SEND_MERK, passwort); } catch (x) {}
+          bau.value = ''; feldText.value = '';
+          sendMelde('Angekommen. Der Entwurf kommt gleich zur Freigabe in Telegram.');
+        });
+      })
+      .catch(function () { sendMelde('Keine Antwort von n8n. Sind Sie im Heim-WLAN oder per VPN verbunden? Bitte vor erneutem Senden in Telegram nachsehen.'); })
+      .then(function () { clearTimeout(frist); sendKnopf.disabled = false; });
   });
 
   $('sheet-close').addEventListener('click', closeSheet);
