@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16345c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agenten">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  [hidden] { display: none !important; }
+</style><title>Meine Agenten 2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: schmale App-Spalte fürs Handy. Navy-Kopf, helle Bereichskarten zum Aufklappen, feste Leiste für Freigaben. Farben und Schrift wie ki.temporis-b.de. */
+  :root {
+    --navy-deep: #0f2742;
+    --navy: #16345c;
+    --blue: #1f6fb2;
+    --blue-deep: #175a92;
+    --sky: #29abe2;
+    --sky-50: #eaf4fb;
+    --ink: #22303f;
+    --muted: #5b6b7b;
+    --line: #e2e8f0;
+    --mist: #f4f7fb;
+    --paper: #ffffff;
+    --on-navy: #c3d3e6;
+    --ok: #1d7a4d;
+    --ok-50: #e3f4ea;
+    --warn: #8a5300;
+    --warn-50: #fff1d6;
+    --font: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--mist);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.45;
+    padding-block: 12px 28px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .app { max-width: 560px; margin: 0 auto; display: grid; gap: 12px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+  .head {
+    background: linear-gradient(120deg, var(--navy-deep) 0%, var(--navy) 50%, var(--blue) 100%);
+    border-radius: 16px; padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .head h1 { margin: 0; font-size: 1.25rem; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+  .head p { margin: 0; font-size: 0.8rem; color: #eef4fa; }
+  .logo { background: var(--paper); border-radius: 10px; padding: 3px 8px; flex: none; display: grid; }
+  .logo img { height: 34px; width: auto; max-width: 100%; display: block; }
+
+  .bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+  .pill {
+    flex: none; min-height: 44px; padding: 0 14px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+    font-weight: 600; font-size: 0.88rem; color: var(--blue);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .pill .count { background: var(--warn-50); color: var(--warn); border-radius: 999px; padding: 0 8px; font-size: 0.78rem; }
+  .pill svg { width: 18px; height: 18px; }
+
+  .note { min-height: 1.4em; margin: 0; color: var(--blue-deep); font-weight: 600; font-size: 0.86rem; }
+
+  .area { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .area-head {
+    width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+    padding: 10px 12px; border: 0; background: var(--sky-50); text-align: left; min-height: 56px;
+  }
+  .ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; background: var(--c, var(--blue)); }
+  .ico svg { width: 20px; height: 20px; }
+  .area-title { display: block; font-weight: 700; font-size: 1.05rem; color: var(--navy); }
+  .area-sub { display: block; font-size: 0.8rem; color: var(--muted); }
+  .chev { width: 20px; height: 20px; color: var(--navy); transition: transform .2s; }
+  .area-head[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  .rows { padding: 10px; display: grid; gap: 8px; }
+  .row {
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 10px 10px 12px;
+    display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap;
+  }
+  .row-text { min-width: 0; flex: 1 1 160px; }
+  .row-name { font-weight: 600; color: var(--navy); }
+  .row-desc { font-size: 0.8rem; color: var(--muted); }
+  .acts { display: flex; gap: 8px; flex: none; }
+  .btn {
+    min-height: 40px; padding: 0 14px; border-radius: 10px; font-weight: 600; font-size: 0.86rem;
+    border: 1px solid var(--blue); background: var(--paper); color: var(--blue);
+  }
+  .btn.primary { background: var(--blue); color: #fff; }
+  .btn.primary:hover { background: var(--blue-deep); }
+  .empty { margin: 0; padding: 4px 4px 6px; font-size: 0.85rem; color: var(--muted); }
+
+  .add {
+    display: flex; align-items: center; gap: 12px; text-align: left; min-height: 60px;
+    background: transparent; border: 1.5px dashed #9db7db; border-radius: 14px; padding: 10px 12px;
+  }
+  .add .plus { width: 36px; height: 36px; border-radius: 50%; background: #dbe6f2; color: var(--blue); display: grid; place-items: center; font-size: 1.4rem; line-height: 1; }
+  .claim { margin: 8px 0 0; color: var(--blue-deep); font-style: italic; font-size: 0.95rem; }
+  .demo { margin: 0; font-size: 0.75rem; color: var(--muted); }
+
+  .sheet { position: fixed; inset: 0; background: rgb(15 39 66 / .45); display: grid; align-items: end; z-index: 20; }
+  .sheet-box {
+    background: var(--paper); border-radius: 18px 18px 0 0; max-width: 560px; width: 100%; margin: 0 auto;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); max-height: 80%; overflow-y: auto;
+  }
+  .sheet-box h2 { margin: 0 0 4px; font-size: 1.1rem; color: var(--navy); }
+  .sheet-box .sub { margin: 0 0 12px; font-size: 0.82rem; color: var(--muted); }
+  .draft { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .draft h3 { margin: 0 0 2px; font-size: 0.95rem; color: var(--navy); }
+  .draft p { margin: 0 0 10px; font-size: 0.86rem; }
+  .draft .state { font-weight: 600; font-size: 0.85rem; }
+  .draft .state.ok { color: var(--ok); }
+  .draft .state.no { color: var(--muted); }
+  .sheet-close { margin-top: 4px; width: 100%; }
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 0.88rem; z-index: 30;
+    max-width: min(92vw, 520px); text-align: center;
+  }
+  /* Ideen 1–6: Kennzahlen, Ampel, Listen, Eingaben */
+  .badge { display: inline-block; margin-left: 8px; background: var(--warn-50); color: var(--warn); border-radius: 999px; padding: 0 8px; font-size: 0.75rem; font-weight: 700; }
+  .badge.rot { background: #fdecea; color: #a1241b; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .kpi { text-align: left; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); padding: 10px 12px; min-height: 72px; }
+  .kpi strong { display: block; font-size: 1.6rem; line-height: 1.1; color: var(--navy); }
+  .kpi span { font-size: 0.8rem; color: var(--muted); }
+  .kpi.rot { border-color: #e7a39d; background: #fdecea; }
+  .kpi.rot strong { color: #a1241b; }
+  .ampel { display: inline-block; border-radius: 999px; padding: 1px 10px; font-size: 0.75rem; font-weight: 700; margin-bottom: 6px; }
+  .ampel.notfall { background: #a1241b; color: #fff; }
+  .ampel.heute { background: var(--warn-50); color: var(--warn); }
+  .ampel.normal { background: var(--ok-50); color: var(--ok); }
+  .draft dl { margin: 0 0 10px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 0.86rem; }
+  .draft dt { color: var(--muted); }
+  .draft dd { margin: 0; overflow-wrap: anywhere; }
+  .fehlt { color: var(--warn); font-weight: 700; }
+  .draft .acts { flex-wrap: wrap; }
+  .draft .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+  .feld { display: block; font-size: 0.8rem; color: var(--muted); margin: 0 0 8px; }
+  .feld input, .feld textarea { display: block; width: 100%; margin-top: 3px; font: inherit; font-size: 16px; color: var(--ink); padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+  .feld textarea { min-height: 96px; resize: vertical; }
+  .stopp { background: #a1241b; color: #fff; border-radius: 12px; padding: 10px 12px; font-weight: 700; margin: 0 0 10px; }
+  .liste { margin: 0 0 12px; padding-left: 18px; font-size: 0.88rem; }
+  .sheet-box h3.zw { margin: 4px 0 6px; font-size: 0.95rem; color: var(--navy); }
+  /* Aufklappbare Abschnitte */
+  .klapp { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 4px 0 0; border: 0; background: transparent; text-align: left; font: inherit; color: inherit; }
+  .klapp-info { margin-left: auto; font-size: 0.8rem; font-weight: 600; color: var(--muted); text-align: right; }
+  .klapp-info.rot { color: #a1241b; }
+  .klapp .chev { flex: none; }
+  .klapp[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  /* Workflow-Kacheln mit Ampel */
+  .wfs { display: grid; gap: 8px; }
+  .wf { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; text-align: left; width: 100%; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px; min-height: 76px; }
+  .wf-name { font-weight: 700; color: var(--navy); font-size: 1rem; min-width: 0; }
+  .wf-info { grid-column: 1 / -1; font-size: 0.8rem; color: var(--muted); }
+  .lage { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 10px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+  .lage::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .lage.gruen { background: var(--ok-50); color: var(--ok); }
+  .lage.gelb { background: var(--warn-50); color: var(--warn); }
+  .lage.rot { background: #fdecea; color: #a1241b; }
+  .fehlerbox { background: #fdecea; color: #a1241b; border-radius: 12px; padding: 10px 12px; font-weight: 600; font-size: 0.88rem; margin: 0 0 10px; }
+  @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+</style>
+
+<style>
+  .bar.drei { flex-wrap: wrap; }
+  .bar.drei .pill { flex: 1 1 auto; justify-content: center; padding: 0 8px; font-size: 0.84rem; }
+  #areas { width: 100%; }
+  #heute { display: grid; gap: 8px; }
+  #heute .kpis { margin: 0; }
+  .hinweis { text-align: left; border: 0; border-radius: 12px; background: #fdecea; color: #a1241b; font-weight: 700; padding: 12px; min-height: 48px; }
+  .titel { margin: 6px 0 0; font-size: 1rem; color: var(--navy); }
+  .wichtig { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .wichtig button { display: block; width: 100%; text-align: left; background: transparent; border: 0; border-top: 1px solid var(--line); padding: 11px 12px; min-height: 44px; font-size: 0.88rem; overflow-wrap: anywhere; }
+  .wichtig button:first-child { border-top: 0; }
+  .wichtig .empty { padding: 12px; }
+  .bald { font-size: 0.75rem; color: var(--muted); border: 1px dashed #9db7db; border-radius: 999px; padding: 2px 9px; }
+  .wahl { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 0.9rem; }
+  .wahl input { width: 20px; height: 20px; flex: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="head">
+    <div><h1>Heute</h1><p id="datum"></p></div>
+    <div class="logo"><img src="assets/Temporis-KI-Logo.png" alt="temporis B – KI made easy"></div>
+  </header>
+
+  <nav class="bar drei" aria-label="Schnellzugriff">
+    <button class="pill" type="button" data-view="freigaben">Freigaben <span class="count" id="count"></span></button>
+    <button class="pill" type="button" data-view="schutz">Datenschutz</button>
+    <button class="pill" type="button" data-view="einstellungen">Einstellungen</button>
+  </nav>
+
+  <section id="heute" aria-label="Ihr Tag"></section>
+  <main id="areas" class="app" style="gap:10px"></main>
+
+  <p class="claim">Leidenschaft kennt keine Uhrzeit.</p>
+  <p class="demo">Version 2 zum Vergleich. Alle Daten sind erfunden, es wird nichts versendet.</p>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <h2 id="sheet-title"></h2>
+    <p class="sub" id="sheet-sub"></p>
+    <div id="sheet-body"></div>
+    <button class="btn sheet-close" type="button" id="sheet-close">Schließen</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+  var ICONS = {
+    anfrage: '<path d="M3 13h5l1 3h6l1-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/>',
+    termin: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    bau: '<path d="M14 6a4 4 0 0 0 5 5l-9 9a2.8 2.8 0 0 1-4-4l9-9z"/>',
+    geld: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+    werbung: '<path d="M4 10v4h3l8 5V5l-8 5z"/><path d="M18 9a4 4 0 0 1 0 6"/>'
+  };
+  // "view" = klickbare Ansicht. Ohne "view" ist die Kachel in Vorbereitung.
+  var AREAS = [
+    { name: 'Anfragen', sub: 'Eingang und Rückrufe', icon: 'anfrage', c: '#1f6fb2', items: [
+      { name: 'Anfragen-Assistent', desc: 'Anfragen prüfen und Antwort vorbereiten', view: 'anfragen' },
+      { name: 'Rückrufe', desc: 'Dringendes zuerst', view: 'rueckruf' },
+      { name: 'Mailbox wird Anfrage', desc: 'Nachrichten vom Anrufbeantworter erfassen' },
+      { name: 'WhatsApp-Nachfassen', desc: 'Nur mit Einwilligung der Kunden' } ] },
+    { name: 'Angebote und Termine', sub: 'Nachfassen, bestätigen, erinnern', icon: 'termin', c: '#29abe2', items: [
+      { name: 'Angebote nachfassen', desc: 'An offene Angebote erinnern', view: 'nachfassen' },
+      { name: 'Termine bestätigen', desc: 'Bestätigung und Erinnerung vorbereiten', view: 'termine' },
+      { name: 'Angebotsentwurf', desc: 'Aus Notizen vom Aufmaß' } ] },
+    { name: 'Baustelle', sub: 'Berichte, Notizen, Aufgaben', icon: 'bau', c: '#16345c', items: [
+      { name: 'Baustellenbericht', desc: 'Diktieren und als Bericht vorlegen', view: 'bericht' },
+      { name: 'Notizen und Aufgaben', desc: 'Festhalten und abhaken', view: 'aufgaben' },
+      { name: 'Stundenzettel', desc: 'Zeiten der Woche einsammeln' } ] },
+    { name: 'Büro und Geld', sub: 'Belege und Rechnungen', icon: 'geld', c: '#1f6fb2', items: [
+      { name: 'Beleg-Sammler', desc: 'Belege erfassen und vormerken', view: 'belege' },
+      { name: 'Rechnungen verarbeiten', desc: 'Abholen, auslesen, ablegen' },
+      { name: 'Zahlungserinnerung', desc: 'Offene Rechnungen im Blick' },
+      { name: 'Lieferschein prüfen', desc: 'Abweichungen melden' } ] },
+    { name: 'Werbung', sub: 'Beiträge und Bewertungen', icon: 'werbung', c: '#29abe2', items: [
+      { name: 'Social-Media-Beiträge', desc: 'Entwürfe für Instagram und Facebook' },
+      { name: 'Bewertung anfragen', desc: 'Zufriedene Kunden um Sterne bitten' } ] }
+  ];
+
+  var SPEICHER = 'meine-agenten-v2-heute';
+  function tag(minusTage) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - minusTage); return d.getTime(); }
+  function datumText(ms) { return new Date(ms).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }); }
+  function vorMin(n) { return Date.now() - n * 60000; }
+  var WORKFLOWS = [
+    { key: 'anfragen', name: 'Anfragen-Assistent', kachel: 'Anfragen-Assistent' },
+    { key: 'nachfassen', name: 'Angebote nachfassen', kachel: 'Angebote nachfassen' },
+    { key: 'bericht', name: 'Sprachnachricht wird Bericht', kachel: 'Baustellenbericht' }
+  ];
+  function beispiele() {
+    return {
+      stopp: false, aus: {},
+      anfragen: [
+        { id: 'a1', name: 'Familie Berger', ort: 'Lindenweg 4, Musterstadt', tel: '030 23125001', anliegen: 'Heizung ist komplett ausgefallen', zeit: 'sofort', stufe: 'notfall', erledigt: false },
+        { id: 'a2', name: 'Herr Wolf', ort: '', tel: '030 23125002', anliegen: 'Dachrinne tropft an der Hausecke', zeit: 'heute ab 17 Uhr', stufe: 'heute', erledigt: false },
+        { id: 'a3', name: 'Frau Kaya', ort: 'Am Markt 12, Musterstadt', tel: '', anliegen: 'Neues Bad, bitte um Angebot', zeit: '', stufe: 'normal', erledigt: false }
+      ],
+      angebote: [
+        { id: 'o1', kunde: 'Familie Lindner', titel: '6 Fenster', gesendet: tag(9), frist: 7, erledigt: false },
+        { id: 'o2', kunde: 'Herr Nowak', titel: 'Innentüren', gesendet: tag(3), frist: 7, erledigt: false }
+      ],
+      termine: [
+        { id: 'm1', kunde: 'Herr Nowak', was: 'Aufmaß Innentüren', am: tag(-1), uhr: '09:00' },
+        { id: 'm2', kunde: 'Familie Lindner', was: 'Besichtigung Fenster', am: tag(-4), uhr: '14:30' }
+      ],
+      belege: [
+        { id: 'b1', haendler: 'Farben Muster', betrag: '84,20', datum: tag(1), vorgemerkt: false },
+        { id: 'b2', haendler: 'Holzhandel Muster', betrag: '312,00', datum: tag(2), vorgemerkt: false }
+      ],
+      aufgaben: [ { id: 't1', text: 'Material für Baustelle Lindenweg bestellen', erledigt: false } ],
+      workflows: { anfragen: { lauf: vorMin(12), fehler: '' }, nachfassen: { lauf: vorMin(270), fehler: '' }, bericht: { lauf: vorMin(95), fehler: 'Eine Sprachnachricht konnte nicht in Text umgewandelt werden.' } },
+      entwuerfe: [
+        { id: 'd1', wf: 'anfragen', quelle: 'a1', t: 'Antwort an Familie Berger', p: 'Guten Tag Familie Berger,\n\nwir haben Ihre Meldung zur Heizung erhalten und rufen Sie so schnell wie möglich zurück.\n\nViele Grüße', status: '' },
+        { id: 'd2', wf: 'nachfassen', quelle: 'o1', t: 'Erinnerung an Familie Lindner', p: 'Guten Tag Familie Lindner,\n\nwir haben Ihnen ein Angebot geschickt (6 Fenster). Haben Sie dazu noch Fragen?\n\nViele Grüße', status: '' }
+      ]
+    };
+  }
+  var daten;
+  try { daten = JSON.parse(localStorage.getItem(SPEICHER)); } catch (e) { daten = null; }
+  if (!daten || !daten.termine || !daten.workflows) daten = beispiele();
+  function sichern() { try { localStorage.setItem(SPEICHER, JSON.stringify(daten)); } catch (e) {} }
+
+  var RANG = { notfall: 0, heute: 1, normal: 2 };
+  var STUFE = { notfall: 'Notfall', heute: 'Heute', normal: 'Normal' };
+  var PFLICHT = [ ['name', 'Name'], ['ort', 'Adresse'], ['tel', 'Telefonnummer'], ['anliegen', 'Anliegen'], ['zeit', 'Wunschzeit'] ];
+  function offeneAnfragen() { return daten.anfragen.filter(function (a) { return !a.erledigt; }).sort(function (x, y) { return RANG[x.stufe] - RANG[y.stufe]; }); }
+  function rueckrufe() { return offeneAnfragen().filter(function (a) { return a.tel; }); }
+  function notfaelle() { return offeneAnfragen().filter(function (a) { return a.stufe === 'notfall'; }); }
+  function offeneEntwuerfe() { return daten.entwuerfe.filter(function (d) { return !d.status; }); }
+  function tageHer(ms) { return Math.max(0, Math.round((tag(0) - ms) / 86400000)); }
+  function restTage(o) { return o.frist - tageHer(o.gesendet); }
+  function offeneAngebote() { return daten.angebote.filter(function (o) { return !o.erledigt; }).sort(function (x, y) { return restTage(x) - restTage(y); }); }
+  function faellig() { return offeneAngebote().filter(function (o) { return restTage(o) <= 0; }); }
+  function offeneAufgaben() { return daten.aufgaben.filter(function (t) { return !t.erledigt; }); }
+  function kommendeTermine() { return daten.termine.filter(function (m) { return m.am >= tag(0); }).sort(function (x, y) { return x.am - y.am || x.uhr.localeCompare(y.uhr); }); }
+  function offeneBelege() { return daten.belege.filter(function (b) { return !b.vorgemerkt; }); }
+  function finde(liste, id) { return liste.filter(function (x) { return x.id === id; })[0]; }
+  function neueId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+  function hatEntwurf(quelle) { return daten.entwuerfe.some(function (d) { return d.quelle === quelle && !d.status; }); }
+
+  var $ = function (i) { return document.getElementById(i); };
+  var areasEl = $('areas'), sheet = $('sheet'), bodyEl = $('sheet-body'), toastEl = $('toast');
+  var toastTimer, ansicht = '', ausloeser = null, offen = {};
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(text) { toastEl.textContent = text; toastEl.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.hidden = true; }, 2800); }
+  function knopf(text, akt, id, haupt) { return '<button class="btn' + (haupt ? ' primary' : '') + '" type="button" data-akt="' + akt + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + '>' + esc(text) + '</button>'; }
+  function entwurfKnopf(text, akt, id, haupt) { return hatEntwurf(id) ? knopf('Entwurf ansehen', 'zeige', 'freigaben', true) : knopf(text, akt, id, haupt); }
+  function ampel(stufe) { return '<span class="ampel ' + stufe + '">' + STUFE[stufe] + '</span>'; }
+  function leer(text) { return '<p class="empty">' + esc(text) + '</p>'; }
+  function stoppBanner() { return daten.stopp ? '<p class="stopp">Not-Aus ist an. Es kann nichts freigegeben werden.</p>' : ''; }
+  function feld(label, name, extra) { return '<label class="feld">' + label + '<input name="' + name + '" required ' + (extra || 'maxlength="60"') + '></label>'; }
+
+  function badge(view) {
+    var n = view === 'rueckruf' ? rueckrufe().length : view === 'anfragen' ? offeneAnfragen().length :
+      view === 'nachfassen' ? faellig().length : view === 'aufgaben' ? offeneAufgaben().length :
+      view === 'termine' ? kommendeTermine().length : view === 'belege' ? offeneBelege().length : 0;
+    var rot = (view === 'rueckruf' || view === 'anfragen') && notfaelle().length;
+    return n ? '<span class="badge' + (rot ? ' rot' : '') + '">' + n + '</span>' : '';
+  }
+
+  function wfOffen(key) { return offeneEntwuerfe().filter(function (d) { return d.wf === key; }); }
+  function wfLage(key) {
+    if (daten.stopp) return ['rot', 'Angehalten'];
+    if (daten.workflows[key].fehler) return ['rot', 'Fehler'];
+    return wfOffen(key).length ? ['gelb', 'Wartet auf Sie'] : ['gruen', 'Läuft'];
+  }
+  function lageHtml(key) { var l = wfLage(key); return '<span class="lage ' + l[0] + '">' + l[1] + '</span>'; }
+  function laufText(ms) { return new Date(ms).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr'; }
+  function entwurfHtml(d) {
+    return '<div class="draft"><h3>' + esc(d.t) + '</h3><p class="text">' + esc(d.p) + '</p>' + (d.status ? '<span class="state ' + (d.status === 'ok' ? 'ok' : 'no') + '">' + (d.status === 'ok' ? 'Freigegeben (Beispiel)' : 'Verworfen') + '</span>'
+      : '<div class="acts"><button class="btn primary" type="button" data-akt="ok" data-id="' + esc(d.id) + '"' + (daten.stopp ? ' disabled' : '') + '>Freigeben</button>' + knopf('Verwerfen', 'nein', d.id) + '</div>') + '</div>';
+  }
+
+  var ANSICHTEN = {
+    rueckruf: { titel: 'Rückrufe', sub: 'Dringendes steht oben.', html: function () {
+      var ohne = offeneAnfragen().length - rueckrufe().length;
+      return (rueckrufe().map(function (a) {
+        return '<div class="draft">' + ampel(a.stufe) + '<h3>' + esc(a.name) + '</h3><p>' + esc(a.anliegen) + '<br>Wunschzeit: ' + esc(a.zeit || 'nicht genannt') + '</p><div class="acts"><a class="btn primary" href="tel:' + esc(a.tel.replace(/[^0-9+]/g, '')) + '">Anrufen ' + esc(a.tel) + '</a>' + knopf('Erledigt', 'anfrage-fertig', a.id) + '</div></div>';
+      }).join('') || leer('Keine Rückrufe offen.')) + (ohne ? leer(ohne + ' Anfrage(n) ohne Telefonnummer, siehe „Anfragen-Assistent“.') : '');
+    } },
+    anfragen: { titel: 'Anfragen-Assistent', sub: 'Fehlende Angaben sind markiert.', html: function () {
+      return offeneAnfragen().map(function (a) {
+        var z = PFLICHT.map(function (f) { return '<dt>' + f[1] + '</dt><dd>' + (a[f[0]] ? esc(a[f[0]]) : '<span class="fehlt">fehlt</span>') + '</dd>'; }).join('');
+        return '<div class="draft">' + ampel(a.stufe) + '<dl>' + z + '</dl><div class="acts">' + entwurfKnopf('Antwort entwerfen', 'antwort', a.id, true) + knopf('Erledigt', 'anfrage-fertig', a.id) + '</div></div>';
+      }).join('') || leer('Keine offenen Anfragen.');
+    } },
+    nachfassen: { titel: 'Angebote nachfassen', sub: 'Angebote ohne Antwort.', html: function () {
+      return (offeneAngebote().map(function (o) {
+        var r = restTage(o);
+        return '<div class="draft"><span class="ampel ' + (r <= 0 ? 'heute">Jetzt nachfassen' : 'normal">in ' + r + ' Tag(en)') + '</span><h3>' + esc(o.kunde) + ': ' + esc(o.titel) + '</h3><p>Gesendet vor ' + tageHer(o.gesendet) + ' Tag(en)</p><div class="acts">' + entwurfKnopf('Erinnerung entwerfen', 'erinnern', o.id, r <= 0) + knopf('+3 Tage', 'schieben', o.id) + knopf('Erledigt', 'angebot-fertig', o.id) + '</div></div>';
+      }).join('') || leer('Keine offenen Angebote.')) + '<form class="draft" data-form="angebot"><h3>Angebot vormerken</h3>' + feld('Kunde', 'kunde') + feld('Worum geht es?', 'titel') + feld('Nachfassen nach … Tagen', 'frist', 'type="number" min="1" max="90" value="7"') + '<button class="btn primary" type="submit">Vormerken</button></form>';
+    } },
+    termine: { titel: 'Termine bestätigen', sub: 'Bestätigung oder Erinnerung geht erst nach Ihrer Freigabe raus.', html: function () {
+      return (kommendeTermine().map(function (m) {
+        return '<div class="draft"><h3>' + esc(datumText(m.am)) + ', ' + esc(m.uhr) + ' Uhr</h3><p>' + esc(m.kunde) + ': ' + esc(m.was) + '</p><div class="acts">' + entwurfKnopf('Bestätigung entwerfen', 'termin', m.id, true) + knopf('Entfernen', 'termin-weg', m.id) + '</div></div>';
+      }).join('') || leer('Keine kommenden Termine.')) + '<form class="draft" data-form="termin"><h3>Termin eintragen</h3>' + feld('Kunde', 'kunde') + feld('Worum geht es?', 'was') + feld('Datum', 'am', 'type="date"') + feld('Uhrzeit', 'uhr', 'type="time"') + '<button class="btn primary" type="submit">Eintragen</button></form>';
+    } },
+    bericht: { titel: 'Baustellenbericht', sub: 'Zum Diktieren ins Feld tippen, dann das Mikrofon auf der Handytastatur.', html: function () {
+      return '<form data-form="bericht">' + feld('Baustelle', 'baustelle') + '<label class="feld">Was wurde gemacht?<textarea name="text" required maxlength="2000" placeholder="Heizkörper getauscht, 3 Stunden, Ventil fehlt noch"></textarea></label><button class="btn primary" type="submit">Bericht entwerfen</button></form>';
+    } },
+    aufgaben: { titel: 'Notizen und Aufgaben', sub: 'Zum Diktieren ins Feld tippen, dann das Mikrofon auf der Handytastatur.', html: function () {
+      return '<form data-form="aufgabe"><label class="feld">Neue Notiz<textarea name="text" required maxlength="1000" placeholder="Herrn Wolf wegen Gerüst anrufen"></textarea></label><button class="btn primary" type="submit">Als Aufgabe speichern</button></form><h3 class="zw" style="margin-top:14px">Offen</h3>' +
+        (offeneAufgaben().map(function (t) { return '<div class="draft"><p class="text">' + esc(t.text) + '</p><div class="acts">' + knopf('Erledigt', 'aufgabe-fertig', t.id) + '</div></div>'; }).join('') || leer('Keine offenen Aufgaben.'));
+    } },
+    belege: { titel: 'Beleg-Sammler', sub: 'In dieser Vorschau tragen Sie die Angaben selbst ein. Später liest die KI den Beleg aus.', html: function () {
+      return (daten.belege.slice().reverse().map(function (b) {
+        return '<div class="draft"><h3>' + esc(b.haendler) + ': ' + esc(b.betrag) + ' €</h3><p>' + esc(datumText(b.datum)) + '</p>' + (b.vorgemerkt ? '<span class="state ok">Für die Buchhaltung vorgemerkt (Beispiel)</span>' : '<div class="acts">' + knopf('Für Buchhaltung vormerken', 'beleg', b.id, true) + '</div>') + '</div>';
+      }).join('')) + '<form class="draft" data-form="beleg"><h3>Beleg erfassen</h3>' + feld('Händler', 'haendler') + feld('Betrag in Euro', 'betrag', 'inputmode="decimal" maxlength="12" pattern="[0-9]+([.,][0-9]{1,2})?" title="Zum Beispiel 84,20"') + '<button class="btn primary" type="submit">Erfassen</button></form>';
+    } },
+    freigaben: { titel: 'Freigaben', sub: 'Ohne Ihr OK geht nichts nach außen. Beispiel: Es wird nichts versendet.', html: function () {
+      return stoppBanner() + (daten.entwuerfe.slice().reverse().map(entwurfHtml).join('') || leer('Keine Entwürfe.'));
+    } },
+    schutz: { titel: 'Datenschutz und Not-Aus', sub: 'Klar und ohne Kleingedrucktes.', html: function () {
+      return stoppBanner() + '<h3 class="zw">In dieser Vorschau</h3><ul class="liste"><li>Alle Namen und Nummern sind erfunden.</li><li>Ihre Eingaben bleiben in diesem Browser. Die App versendet nichts.</li><li>Die Texte kommen aus festen Vorlagen, hier arbeitet noch keine KI.</li><li>Beim Diktieren verarbeitet die Tastatur Ihres Handys die Sprache. Es gelten deren Einstellungen.</li></ul>' +
+        '<h3 class="zw">Im echten Betrieb</h3><ul class="liste"><li>Die KI schlägt vor, ein Mensch gibt frei.</li><li>Speicherort, KI-Anbieter und Vertrag zur Auftragsverarbeitung werden je Betrieb festgelegt und hier eingetragen.</li></ul><div class="acts">' + knopf(daten.stopp ? 'Not-Aus aufheben' : 'Not-Aus (Beispiel)', 'stopp', '', true) + '</div>';
+    } },
+    einstellungen: { titel: 'Einstellungen', sub: 'Wählen Sie aus, welche Kacheln sichtbar sind.', html: function () {
+      return AREAS.map(function (a) {
+        return '<h3 class="zw">' + esc(a.name) + '</h3>' + a.items.map(function (it) {
+          return '<label class="wahl"><input type="checkbox" data-kachel="' + esc(it.name) + '"' + (daten.aus[it.name] ? '' : ' checked') + '> ' + esc(it.name) + (it.view ? '' : ' <span class="bald">in Vorbereitung</span>') + '</label>';
+        }).join('');
+      }).join('') + '<div class="acts" style="margin-top:12px">' + knopf('Beispiele zurücksetzen', 'reset') + '</div>';
+    } }
+  };
+
+  WORKFLOWS.forEach(function (w) {
+    ANSICHTEN['wf-' + w.key] = { titel: w.name, sub: 'Nur die Vorgänge dieses Ablaufs. Beispiel: Es wird nichts versendet.', html: function () {
+      var z = daten.workflows[w.key];
+      return stoppBanner() + '<p>' + lageHtml(w.key) + ' <span class="area-sub">Letzter Lauf: ' + esc(laufText(z.lauf)) + '</span></p>' + (z.fehler ? '<p class="fehlerbox">' + esc(z.fehler) + '</p>' : '') +
+        (daten.entwuerfe.filter(function (d) { return d.wf === w.key; }).reverse().map(entwurfHtml).join('') || leer('Nichts zu prüfen.')) + '<div class="acts">' + knopf('Eingaben ansehen', 'zeige', w.key) + '</div>';
+    } };
+  });
+
+  function zeichneAnsicht() { var a = ANSICHTEN[ansicht]; $('sheet-title').textContent = a.titel; $('sheet-sub').textContent = a.sub; bodyEl.innerHTML = a.html(); }
+  function oeffne(name) {
+    if (sheet.hidden) ausloeser = document.activeElement;
+    ansicht = name; zeichneAnsicht(); sheet.hidden = false;
+    sheet.querySelector('.sheet-box').scrollTop = 0;
+    $('sheet-close').focus({ preventScroll: true });
+  }
+  function closeSheet() { if (sheet.hidden) return; sheet.hidden = true; if (ausloeser && document.contains(ausloeser)) ausloeser.focus(); }
+
+  function render() {
+    var not = notfaelle();
+    function kpi(n, text, ziel, rot) { return '<button class="kpi' + (rot && n ? ' rot' : '') + '" type="button" data-view="' + ziel + '"><strong>' + n + '</strong><span>' + text + '</span></button>'; }
+    var wichtig = not.map(function (a) { return ['rueckruf', a.name + ': ' + a.anliegen]; })
+      .concat(kommendeTermine().filter(function (m) { return m.am <= tag(-1); }).map(function (m) { return ['termine', (m.am === tag(0) ? 'Heute ' : 'Morgen ') + m.uhr + ': ' + m.kunde + ', ' + m.was]; }))
+      .concat(faellig().map(function (o) { return ['nachfassen', 'Nachfassen: ' + o.kunde + ', ' + o.titel]; }))
+      .concat(offeneAufgaben().map(function (t) { return ['aufgaben', t.text]; }));
+    var anzahlWichtig = wichtig.length; wichtig = wichtig.slice(0, 5);
+    var sichtbar = WORKFLOWS.filter(function (w) { return !daten.aus[w.kachel]; });
+    var lagen = sichtbar.map(function (w) { return wfLage(w.key)[0]; });
+    var rote = lagen.filter(function (l) { return l === 'rot'; }).length, gelbe = lagen.filter(function (l) { return l === 'gelb'; }).length;
+    var kurz = [rote ? (daten.stopp ? 'angehalten' : rote + ' Fehler') : '', gelbe ? gelbe + (gelbe === 1 ? ' wartet' : ' warten') : ''].filter(Boolean).join(', ') || 'alles läuft';
+    function klapp(key, titel, info, rot, inhalt) {
+      var auf = !(daten.zu && daten.zu[key]);
+      return '<h2 class="titel"><button class="klapp" type="button" aria-expanded="' + auf + '" aria-controls="klapp-' + key + '" data-klapp="' + key + '"><span>' + titel + '</span><span class="klapp-info' + (rot ? ' rot' : '') + '">' + info + '</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h2><div id="klapp-' + key + '"' + (auf ? '' : ' hidden') + '>' + inhalt + '</div>';
+    }
+    $('heute').innerHTML = stoppBanner() +
+      (not.length ? '<button class="hinweis" type="button" data-view="rueckruf">' + (not.length === 1 ? '1 Notfall wartet' : not.length + ' Notfälle warten') + ' auf Rückruf</button>' : '') +
+      '<div class="kpis">' + kpi(not.length, 'Notfälle', 'rueckruf', true) + kpi(rueckrufe().length, 'Rückrufe offen', 'rueckruf') + kpi(offeneEntwuerfe().length, 'Freigaben', 'freigaben') + kpi(faellig().length, 'Nachfassen', 'nachfassen') + '</div>' +
+      klapp('ablaeufe', 'Ihre Abläufe', kurz, rote, '<div class="wfs">' + sichtbar.map(function (w) {
+        var n = wfOffen(w.key).length;
+        return '<button class="wf" type="button" data-view="wf-' + w.key + '"><span class="wf-name">' + esc(w.name) + '</span>' + lageHtml(w.key) + '<span class="wf-info">' + (n === 1 ? '1 Freigabe offen' : n ? n + ' Freigaben offen' : 'Keine Freigabe offen') + ' · Letzter Lauf ' + esc(laufText(daten.workflows[w.key].lauf)) + '</span></button>';
+      }).join('') + '</div>') +
+      klapp('wichtig', 'Heute wichtig', anzahlWichtig || 'nichts offen', false, '<div class="wichtig">' + (wichtig.map(function (w) { return '<button type="button" data-view="' + w[0] + '">' + esc(w[1]) + '</button>'; }).join('') || leer('Alles erledigt.')) + '</div>');
+
+    areasEl.innerHTML = AREAS.map(function (a, i) {
+      var sicht = a.items.filter(function (it) { return !daten.aus[it.name]; });
+      if (!sicht.length) return '';
+      var rows = sicht.map(function (it) {
+        return '<div class="row"><div class="row-text"><div class="row-name">' + esc(it.name) + (it.view ? badge(it.view) : '') + '</div><div class="row-desc">' + esc(it.desc) + '</div></div><div class="acts">' +
+          (it.view ? '<button class="btn primary" type="button" data-view="' + it.view + '">Öffnen</button>' : '<span class="bald">in Vorbereitung</span>') + '</div></div>';
+      }).join('');
+      return '<section class="area" style="--c:' + a.c + '"><button class="area-head" type="button" aria-expanded="' + (offen[i] ? 'true' : 'false') + '" aria-controls="rows' + i + '" data-area="' + i + '"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONS[a.icon] + '</svg></span><span><span class="area-title">' + esc(a.name) + '</span><span class="area-sub">' + esc(a.sub) + '</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="rows" id="rows' + i + '"' + (offen[i] ? '' : ' hidden') + '>' + rows + '</div></section>';
+    }).join('');
+    var n = offeneEntwuerfe().length; $('count').textContent = n; $('count').hidden = n === 0;
+  }
+  function aktualisieren() { sichern(); render(); if (!sheet.hidden) zeichneAnsicht(); }
+
+  document.querySelector('.app').addEventListener('click', function (e) {
+    var k = e.target.closest('.klapp');
+    if (k) {
+      var key = k.getAttribute('data-klapp'), auf = k.getAttribute('aria-expanded') !== 'true';
+      if (!daten.zu) daten.zu = {};
+      daten.zu[key] = !auf; sichern();
+      k.setAttribute('aria-expanded', auf); $('klapp-' + key).hidden = !auf;
+      return;
+    }
+    var head = e.target.closest('.area-head');
+    if (head) {
+      var i = head.getAttribute('data-area'); offen[i] = !offen[i];
+      head.setAttribute('aria-expanded', offen[i] ? 'true' : 'false'); $('rows' + i).hidden = !offen[i];
+      return;
+    }
+    var v = e.target.closest('[data-view]');
+    if (v) oeffne(v.getAttribute('data-view'));
+  });
+
+  function entwurf(wf, quelle, titel, text) { daten.entwuerfe.push({ id: neueId('d'), wf: wf, quelle: quelle, t: titel, p: text, status: '' }); toast('Der Entwurf liegt unter Freigaben.'); }
+
+  bodyEl.addEventListener('change', function (e) {
+    var k = e.target.getAttribute('data-kachel');
+    if (!k) return;
+    if (e.target.checked) delete daten.aus[k]; else daten.aus[k] = true;
+    sichern(); render();
+  });
+
+  bodyEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-akt]');
+    if (!b) return;
+    var akt = b.getAttribute('data-akt'), id = b.getAttribute('data-id');
+    if (akt === 'zeige') { oeffne(id); return; }
+    if (akt === 'anfrage-fertig') finde(daten.anfragen, id).erledigt = true;
+    if (akt === 'angebot-fertig') finde(daten.angebote, id).erledigt = true;
+    if (akt === 'aufgabe-fertig') finde(daten.aufgaben, id).erledigt = true;
+    if (akt === 'beleg') finde(daten.belege, id).vorgemerkt = true;
+    if (akt === 'termin-weg') daten.termine = daten.termine.filter(function (m) { return m.id !== id; });
+    if (akt === 'schieben') { var s = finde(daten.angebote, id); s.frist = tageHer(s.gesendet) + 3; }
+    if (akt === 'antwort') {
+      var a = finde(daten.anfragen, id);
+      var fehlt = PFLICHT.filter(function (f) { return !a[f[0]]; }).map(function (f) { return '- ' + f[1]; });
+      entwurf('anfragen', id, 'Antwort an ' + a.name, 'Guten Tag ' + a.name + ',\n\nvielen Dank für Ihre Anfrage („' + a.anliegen + '“).' + (fehlt.length ? '\n\nDamit wir weiterplanen können, brauchen wir noch:\n' + fehlt.join('\n') : '\n\nWir melden uns mit einem Terminvorschlag.') + '\n\nViele Grüße');
+    }
+    if (akt === 'erinnern') { var o = finde(daten.angebote, id); entwurf('nachfassen', id, 'Erinnerung an ' + o.kunde, 'Guten Tag ' + o.kunde + ',\n\nwir haben Ihnen ein Angebot geschickt (' + o.titel + '). Haben Sie dazu noch Fragen? Wir freuen uns über Ihre Rückmeldung.\n\nViele Grüße'); }
+    if (akt === 'termin') { var m = finde(daten.termine, id); entwurf('', id, 'Terminbestätigung an ' + m.kunde, 'Guten Tag ' + m.kunde + ',\n\nwir bestätigen den Termin am ' + datumText(m.am) + ' um ' + m.uhr + ' Uhr (' + m.was + '). Bitte sorgen Sie dafür, dass wir Zugang haben.\n\nViele Grüße'); }
+    if (akt === 'ok' || akt === 'nein') {
+      if (akt === 'ok' && daten.stopp) return;
+      var d = finde(daten.entwuerfe, id); d.status = akt === 'ok' ? 'ok' : 'no';
+      var q = finde(daten.angebote, d.quelle);
+      if (q && akt === 'ok') q.frist = tageHer(q.gesendet) + 7;
+    }
+    if (akt === 'stopp') daten.stopp = !daten.stopp;
+    if (akt === 'reset') { daten = beispiele(); toast('Beispiele zurückgesetzt.'); }
+    aktualisieren();
+  });
+
+  bodyEl.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, art = f.getAttribute('data-form');
+    function wert(n) { return f.elements[n].value.trim(); }
+    var leerFeld = Array.prototype.some.call(f.elements, function (x) { return x.required && !x.value.trim(); });
+    if (leerFeld) { toast('Bitte füllen Sie alle Felder aus.'); return; }
+    if (art === 'aufgabe') { daten.aufgaben.unshift({ id: neueId('t'), text: wert('text'), erledigt: false }); toast('Aufgabe gespeichert.'); }
+    if (art === 'angebot') { daten.angebote.push({ id: neueId('o'), kunde: wert('kunde'), titel: wert('titel'), gesendet: tag(0), frist: Number(wert('frist')) || 7, erledigt: false }); toast('Angebot vorgemerkt.'); }
+    if (art === 'termin') { var am = new Date(wert('am') + 'T12:00:00').getTime(); daten.termine.push({ id: neueId('m'), kunde: wert('kunde'), was: wert('was'), am: am, uhr: wert('uhr') }); toast(am < tag(0) ? 'Das Datum liegt in der Vergangenheit.' : 'Termin eingetragen.'); }
+    if (art === 'bericht') entwurf('bericht', neueId('r'), 'Bericht ans Büro: ' + wert('baustelle'), 'Baustelle: ' + wert('baustelle') + '\nDatum: ' + new Date().toLocaleDateString('de-DE') + '\n\nAusgeführte Arbeiten:\n' + wert('text'));
+    if (art === 'beleg') { daten.belege.push({ id: neueId('b'), haendler: wert('haendler'), betrag: wert('betrag').replace('.', ','), datum: tag(0), vorgemerkt: false }); toast('Beleg erfasst.'); }
+    f.reset();
+    aktualisieren();
+  });
+
+  $('sheet-close').addEventListener('click', closeSheet);
+  sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+  $('datum').textContent = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  render();
+</script>
+</body>
+</html>
