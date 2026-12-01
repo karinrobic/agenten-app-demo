@@ -380,8 +380,8 @@
         return '<div class="draft"><h3>' + esc(datumText(m.am)) + ', ' + esc(m.uhr) + ' Uhr</h3><p>' + esc(m.kunde) + ': ' + esc(m.was) + '</p><div class="acts">' + entwurfKnopf('Bestätigung entwerfen', 'termin', m.id, true) + knopf('Entfernen', 'termin-weg', m.id) + '</div></div>';
       }).join('') || leer('Keine kommenden Termine.')) + '<form class="draft" data-form="termin"><h3>Termin eintragen</h3>' + feld('Kunde', 'kunde') + feld('Worum geht es?', 'was') + feld('Datum', 'am', 'type="date"') + feld('Uhrzeit', 'uhr', 'type="time"') + '<button class="btn primary" type="submit">Eintragen</button></form>';
     } },
-    bericht: { titel: 'Baustellenbericht', sub: 'Aufnehmen oder tippen.', html: function () {
-      return '<div id="rec-platz"></div><h3 class="zw">Oder tippen</h3><form data-form="bericht">' + feld('Baustelle', 'baustelle') + '<label class="feld">Was wurde gemacht?<textarea name="text" required maxlength="2000" placeholder="Heizkörper getauscht, 3 Stunden, Ventil fehlt noch"></textarea></label><button class="btn primary" type="submit">Bericht entwerfen</button></form>';
+    bericht: { titel: 'Baustellenbericht', sub: 'Aufnehmen, diktieren oder tippen.', html: function () {
+      return '<div id="rec-platz"></div><h3 class="zw">Oder diktieren und tippen</h3><form data-form="bericht">' + feld('Baustelle', 'baustelle') + '<label class="feld">Was wurde gemacht?<textarea name="text" required maxlength="2000" placeholder="Heizkörper getauscht, 3 Stunden, Ventil fehlt noch"></textarea></label><div id="dik-platz"></div><button class="btn primary" type="submit">Bericht entwerfen</button></form>';
     } },
     aufgaben: { titel: 'Notizen und Aufgaben', sub: 'Zum Diktieren ins Feld tippen, dann das Mikrofon auf der Handytastatur.', html: function () {
       return '<form data-form="aufgabe"><label class="feld">Neue Notiz<textarea name="text" required maxlength="1000" placeholder="Herrn Wolf wegen Gerüst anrufen"></textarea></label><button class="btn primary" type="submit">Als Aufgabe speichern</button></form><h3 class="zw" style="margin-top:14px">Offen</h3>' +
@@ -396,7 +396,7 @@
       return stoppBanner() + (daten.entwuerfe.slice().reverse().map(entwurfHtml).join('') || leer('Keine Entwürfe.'));
     } },
     schutz: { titel: 'Datenschutz und Not-Aus', sub: 'Klar und ohne Kleingedrucktes.', html: function () {
-      return stoppBanner() + '<h3 class="zw">In dieser Vorschau</h3><ul class="liste"><li>Alle Namen und Nummern sind erfunden.</li><li>Ihre Eingaben bleiben in diesem Browser. Die App versendet nichts.</li><li>Die Texte kommen aus festen Vorlagen, hier arbeitet noch keine KI.</li><li>Eine Sprachaufnahme bleibt nur im Arbeitsspeicher dieses Geräts, bis Sie die Seite schließen oder die Aufnahme speichern. Sie wird nicht versendet.</li><li>Beim Diktieren verarbeitet die Tastatur Ihres Handys die Sprache. Es gelten deren Einstellungen.</li></ul>' +
+      return stoppBanner() + '<h3 class="zw">In dieser Vorschau</h3><ul class="liste"><li>Alle Namen und Nummern sind erfunden.</li><li>Ihre Eingaben bleiben in diesem Browser. Ausnahme ist die Spracherkennung beim Diktieren, siehe unten.</li><li>Die Texte kommen aus festen Vorlagen, hier arbeitet noch keine KI.</li><li>Eine Sprachaufnahme bleibt nur im Arbeitsspeicher dieses Geräts, bis Sie die Seite schließen oder die Aufnahme speichern. Sie wird nicht versendet.</li><li>„Diktieren“ in der App nutzt die Spracherkennung Ihres Browsers. Dabei kann die Stimme an dessen Anbieter gehen, zum Beispiel Google oder Apple. Bitte nur erfundene Angaben sprechen.</li><li>Beim Diktieren mit der Tastatur verarbeitet die Tastatur Ihres Handys die Sprache. Es gelten deren Einstellungen.</li></ul>' +
         '<h3 class="zw">Im echten Betrieb</h3><ul class="liste"><li>Die KI schlägt vor, ein Mensch gibt frei.</li><li>Speicherort, KI-Anbieter und Vertrag zur Auftragsverarbeitung werden je Betrieb festgelegt und hier eingetragen.</li></ul><div class="acts">' + knopf(daten.stopp ? 'Not-Aus aufheben' : 'Not-Aus (Beispiel)', 'stopp', '', true) + '</div>';
     } },
     einstellungen: { titel: 'Einstellungen', sub: 'Wählen Sie aus, welche Kacheln sichtbar sind.', html: function () {
@@ -416,14 +416,14 @@
     } };
   });
 
-  function zeichneAnsicht() { var a = ANSICHTEN[ansicht]; $('sheet-title').textContent = a.titel; $('sheet-sub').textContent = a.sub; bodyEl.innerHTML = a.html(); if (ansicht === 'bericht') $('rec-platz').appendChild(recBox); else recAbbrechen(); }
+  function zeichneAnsicht() { var a = ANSICHTEN[ansicht]; $('sheet-title').textContent = a.titel; $('sheet-sub').textContent = a.sub; bodyEl.innerHTML = a.html(); dikAbbrechen(); if (ansicht === 'bericht') { $('rec-platz').appendChild(recBox); $('dik-platz').appendChild(dikBox); } else recAbbrechen(); }
   function oeffne(name) {
     if (sheet.hidden) ausloeser = document.activeElement;
     ansicht = name; zeichneAnsicht(); sheet.hidden = false;
     sheet.querySelector('.sheet-box').scrollTop = 0;
     $('sheet-close').focus({ preventScroll: true });
   }
-  function closeSheet() { if (sheet.hidden) return; recAbbrechen(); sheet.hidden = true; if (ausloeser && document.contains(ausloeser)) ausloeser.focus(); }
+  function closeSheet() { if (sheet.hidden) return; recAbbrechen(); dikAbbrechen(); sheet.hidden = true; if (ausloeser && document.contains(ausloeser)) ausloeser.focus(); }
 
   function render() {
     var not = notfaelle();
@@ -527,6 +527,7 @@
   bodyEl.addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target, art = f.getAttribute('data-form');
+    dikAbbrechen();
     function wert(n) { return f.elements[n].value.trim(); }
     var leerFeld = Array.prototype.some.call(f.elements, function (x) { return x.required && !x.value.trim(); });
     if (leerFeld) { toast('Bitte füllen Sie alle Felder aus.'); return; }
@@ -565,6 +566,7 @@
   }
   rec('start').addEventListener('click', function () {
     if (!window.isSecureContext || !navigator.mediaDevices || !window.MediaRecorder) { recStand('leer', 'Aufnahme geht hier nicht. Die App muss über https geöffnet sein.'); return; }
+    dikAbbrechen();
     var nr = ++recNr;
     rec('start').disabled = true; recStand('leer', 'Bitte das Mikrofon erlauben.');
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (strom) {
@@ -596,6 +598,42 @@
   });
   rec('stop').addEventListener('click', function () { if (recorder && recorder.state === 'recording') recorder.stop(); });
   rec('weg').addEventListener('click', recLeeren);
+
+  // Diktieren: Spracherkennung des Browsers schreibt direkt ins Textfeld, dort wird geprüft und korrigiert.
+  var Erkennung = window.SpeechRecognition || window.webkitSpeechRecognition, dik = null;
+  var dikBox = document.createElement('div');
+  dikBox.style.marginBottom = '10px';
+  dikBox.innerHTML = '<div class="acts"><button class="btn" type="button" id="dik-knopf" aria-pressed="false">Diktieren</button></div>' +
+    '<p class="area-sub" style="margin:6px 0 0">Die Stimme kann dabei an Google oder Apple gehen. Nur erfundene Angaben sprechen.</p><p id="dik-info" role="status" style="margin:4px 0 0;font-size:0.86rem"></p>';
+  var dikKnopf = dikBox.querySelector('#dik-knopf'), dikInfo = dikBox.querySelector('#dik-info');
+  function dikEnde(info) { dik = null; dikKnopf.textContent = 'Diktieren'; dikKnopf.setAttribute('aria-pressed', 'false'); dikInfo.textContent = info || ''; }
+  function dikAbbrechen() {
+    if (dik) { dik.onresult = dik.onerror = dik.onend = null; dik.abort(); }
+    dikEnde();
+  }
+  dikKnopf.addEventListener('click', function () {
+    if (dik) { dik.stop(); return; }
+    var feldText = bodyEl.querySelector('textarea[name="text"]');
+    if (!Erkennung) { dikEnde('Dieser Browser kann das nicht. Nutzen Sie das Mikrofon der Handytastatur.'); return; }
+    recAbbrechen();
+    var vorher = feldText.value.trim(), fehler = '';
+    dik = new Erkennung();
+    dik.lang = 'de-DE'; dik.interimResults = true;
+    dik.continuous = !/Android/i.test(navigator.userAgent); // Android verdoppelt sonst Wörter
+    dik.onresult = function (e) {
+      var neu = Array.prototype.map.call(e.results, function (r) { return r[0].transcript.trim(); }).join(' ');
+      feldText.value = (vorher ? vorher + ' ' : '') + neu;
+      if (feldText.value.length > 2000) feldText.value = feldText.value.slice(0, 2000);
+      feldText.scrollTop = feldText.scrollHeight;
+    };
+    dik.onerror = function (e) {
+      fehler = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Mikrofon oder Spracherkennung ist nicht erlaubt.' :
+        e.error === 'network' ? 'Keine Verbindung zur Spracherkennung.' : e.error === 'no-speech' ? 'Nichts gehört.' : 'Das Diktieren hat nicht geklappt.';
+    };
+    dik.onend = function () { dikEnde(fehler || 'Beendet. Bitte den Text prüfen. Zum Weitersprechen noch einmal auf „Diktieren“.'); };
+    try { dik.start(); } catch (x) { dikEnde('Das Diktieren hat nicht geklappt.'); return; }
+    dikKnopf.textContent = 'Diktieren beenden'; dikKnopf.setAttribute('aria-pressed', 'true'); dikInfo.textContent = 'Ich höre zu …';
+  });
 
   $('sheet-close').addEventListener('click', closeSheet);
   sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
