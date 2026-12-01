@@ -399,8 +399,8 @@
       return stoppBanner() + '<h3 class="zw">In dieser Vorschau</h3><ul class="liste"><li>Alle Namen und Nummern sind erfunden.</li><li>Ihre Eingaben bleiben in diesem Browser. Ausnahmen sind die Spracherkennung beim Diktieren und „Senden“ im Baustellenbericht, siehe unten.</li><li>„Senden“ schickt Baustelle und Text an den eigenen n8n-Server. Dort schreibt eine KI (Anthropic) den Entwurf, die Freigaben laufen über Telegram. Nur erfundene Angaben senden.</li><li>Die Texte kommen aus festen Vorlagen, hier arbeitet noch keine KI.</li><li>Eine Sprachaufnahme bleibt nur im Arbeitsspeicher dieses Geräts, bis Sie die Seite schließen oder die Aufnahme speichern. Sie wird nicht versendet.</li><li>„Diktieren“ in der App nutzt die Spracherkennung Ihres Browsers. Dabei kann die Stimme an dessen Anbieter gehen, zum Beispiel Google oder Apple. Bitte nur erfundene Angaben sprechen.</li><li>Beim Diktieren mit der Tastatur verarbeitet die Tastatur Ihres Handys die Sprache. Es gelten deren Einstellungen.</li></ul>' +
         '<h3 class="zw">Im echten Betrieb</h3><ul class="liste"><li>Die KI schlägt vor, ein Mensch gibt frei.</li><li>Speicherort, KI-Anbieter und Vertrag zur Auftragsverarbeitung werden je Betrieb festgelegt und hier eingetragen.</li></ul><div class="acts">' + knopf(daten.stopp ? 'Not-Aus aufheben' : 'Not-Aus (Beispiel)', 'stopp', '', true) + '</div>';
     } },
-    einstellungen: { titel: 'Einstellungen', sub: 'Wählen Sie aus, welche Kacheln sichtbar sind.', html: function () {
-      return AREAS.map(function (a) {
+    einstellungen: { titel: 'Einstellungen', sub: 'Passwort speichern und sichtbare Kacheln wählen.', html: function () {
+      return '<div id="pw-platz"></div>' + AREAS.map(function (a) {
         return '<h3 class="zw">' + esc(a.name) + '</h3>' + a.items.map(function (it) {
           return '<label class="wahl"><input type="checkbox" data-kachel="' + esc(it.name) + '"' + (daten.aus[it.name] ? '' : ' checked') + '> ' + esc(it.name) + (it.view ? '' : ' <span class="bald">in Vorbereitung</span>') + '</label>';
         }).join('');
@@ -416,7 +416,7 @@
     } };
   });
 
-  function zeichneAnsicht() { var a = ANSICHTEN[ansicht]; $('sheet-title').textContent = a.titel; $('sheet-sub').textContent = a.sub; bodyEl.innerHTML = a.html(); dikAbbrechen(); if (ansicht === 'bericht') { $('rec-platz').appendChild(recBox); $('dik-platz').appendChild(dikBox); $('send-platz').appendChild(sendBox); } else recAbbrechen(); }
+  function zeichneAnsicht() { var a = ANSICHTEN[ansicht]; $('sheet-title').textContent = a.titel; $('sheet-sub').textContent = a.sub; bodyEl.innerHTML = a.html(); dikAbbrechen(); if (ansicht === 'bericht') { $('rec-platz').appendChild(recBox); $('dik-platz').appendChild(dikBox); $('send-platz').appendChild(sendBox); } else recAbbrechen(); if (ansicht === 'einstellungen') { pwFeld.value = ''; pwZeigen(); $('pw-platz').appendChild(pwBox); } }
   function oeffne(name) {
     if (sheet.hidden) ausloeser = document.activeElement;
     ansicht = name; zeichneAnsicht(); sheet.hidden = false;
@@ -639,31 +639,50 @@
   var SEND_URL = 'https://n8n.temporis-b.de/webhook/bericht-senden', SEND_MERK = 'temporis-bericht-passwort';
   var sendBox = document.createElement('div');
   sendBox.className = 'draft'; sendBox.style.marginTop = '10px';
-  sendBox.innerHTML = '<h3>An das Büro senden</h3><label class="feld">Passwort (wird auf diesem Gerät gemerkt)<input type="password" id="send-pw" form="kein-formular" enterkeyhint="send" autocomplete="off" autocapitalize="off" maxlength="100"></label>' +
-    '<button class="btn primary" type="button" id="send-knopf">Senden</button><p id="send-info" role="status" style="margin:8px 0 0"></p>';
-  var sendKnopf = sendBox.querySelector('#send-knopf'), sendPw = sendBox.querySelector('#send-pw'), sendInfo = sendBox.querySelector('#send-info');
-  try { sendPw.value = localStorage.getItem(SEND_MERK) || ''; } catch (x) {}
-  function sendMelde(text) { sendInfo.textContent = text; }
-  sendPw.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sendKnopf.click(); } });
+  sendBox.innerHTML = '<h3>An das Büro senden</h3>' +
+    '<button class="btn primary" type="button" id="send-knopf">Senden</button><p id="send-info" role="status" style="margin:8px 0 0"></p><button class="btn" type="button" data-view="einstellungen" id="send-zu-pw" style="margin-top:8px" hidden>Zu den Einstellungen</button>';
+  var sendKnopf = sendBox.querySelector('#send-knopf'), sendZuPw = sendBox.querySelector('#send-zu-pw'), sendInfo = sendBox.querySelector('#send-info');
+  function sendMelde(text, zuPw) { sendInfo.textContent = text; sendZuPw.hidden = !zuPw; }
+  sendZuPw.addEventListener('click', function () { sendMelde(''); oeffne('einstellungen'); });
+  // Passwort: einmal unter „Einstellungen“ speichern.
+  var pwGemerkt = '';
+  try { pwGemerkt = localStorage.getItem(SEND_MERK) || ''; } catch (x) {}
+  var pwBox = document.createElement('div');
+  pwBox.className = 'draft';
+  pwBox.innerHTML = '<h3>Passwort zum Senden</h3><p id="pw-stand" role="status"></p><label class="feld">Neues Passwort<input type="password" id="pw-feld" autocomplete="off" autocapitalize="off" enterkeyhint="done" maxlength="100"></label>' +
+    '<div class="acts"><button class="btn primary" type="button" id="pw-speichern">Speichern</button><button class="btn" type="button" id="pw-loeschen">Löschen</button></div>';
+  var pwFeld = pwBox.querySelector('#pw-feld'), pwStand = pwBox.querySelector('#pw-stand'), pwLoeschen = pwBox.querySelector('#pw-loeschen');
+  function pwZeigen(text) {
+    pwStand.textContent = text || (pwGemerkt ? 'Auf diesem Gerät gespeichert.' : 'Noch kein Passwort gespeichert.');
+    pwLoeschen.hidden = !pwGemerkt;
+  }
+  function pwSetzen(wert) {
+    pwGemerkt = wert; pwFeld.value = '';
+    try { if (wert) localStorage.setItem(SEND_MERK, wert); else localStorage.removeItem(SEND_MERK); }
+    catch (x) { pwZeigen('Der Browser lässt das Speichern nicht zu. Das Passwort gilt nur, bis die Seite geschlossen wird.'); return; }
+    pwZeigen(wert ? 'Gespeichert.' : 'Gelöscht.');
+  }
+  pwBox.querySelector('#pw-speichern').addEventListener('click', function () { var w = pwFeld.value.trim(); if (!w) { pwZeigen('Bitte zuerst ein Passwort eintragen.'); return; } pwSetzen(w); });
+  pwFeld.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); pwBox.querySelector('#pw-speichern').click(); } });
+  pwLoeschen.addEventListener('click', function () { pwSetzen(''); });
   sendKnopf.addEventListener('click', function () {
     var form = sendBox.closest('form'), bau = form.elements.baustelle, feldText = form.elements.text;
     dikAbbrechen();
-    var passwort = sendPw.value.trim(), text = feldText.value.trim();
+    var passwort = pwGemerkt, text = feldText.value.trim();
     if (daten.stopp) { sendMelde('Not-Aus ist aktiv. Es wird nichts gesendet.'); return; }
     if (!bau.value.trim()) { sendMelde('Bitte die Baustelle eintragen.'); return; }
     if (text.length < 15) { sendMelde('Bitte etwas ausführlicher beschreiben, was gemacht wurde.'); return; }
-    if (!passwort) { sendMelde('Bitte das Passwort eintragen.'); return; }
+    if (!passwort) { sendMelde('Bitte zuerst das Passwort unter „Einstellungen“ speichern.', true); return; }
     var abbruch = new AbortController(), frist = setTimeout(function () { abbruch.abort(); }, 15000);
     sendKnopf.disabled = true; sendMelde('Wird gesendet …');
     fetch(SEND_URL, { method: 'POST', signal: abbruch.signal, headers: { 'Content-Type': 'application/json', 'X-App-Passwort': passwort },
       body: JSON.stringify({ baustelle: bau.value.trim(), text: text }) })
       .then(function (a) {
-        if (a.status === 401 || a.status === 403) { sendMelde('Das Passwort stimmt nicht.'); return; }
+        if (a.status === 401 || a.status === 403) { sendMelde('Das Passwort stimmt nicht. Bitte unter „Einstellungen“ neu speichern.', true); return; }
         if (a.status === 404) { sendMelde('Der Empfang ist ausgeschaltet.'); return; }
         if (!a.ok) { sendMelde('n8n meldet einen Fehler (' + a.status + ').'); return; }
         return a.json().then(function (j) {
           if (!j.ok) { sendMelde('Nicht angenommen: ' + (j.grund || 'unbekannt') + '.'); return; }
-          try { localStorage.setItem(SEND_MERK, passwort); } catch (x) {}
           bau.value = ''; feldText.value = '';
           sendMelde('Angekommen. Der Entwurf kommt gleich zur Freigabe in Telegram.');
         });
